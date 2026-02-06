@@ -767,6 +767,7 @@
                 if (this.gameState === 'PLAYING') {
                     this.gameState = 'PAUSED';
                     this.audio.stopBackgroundMusic();
+                    const menu = document.getElementById('game-menu');
                     document.getElementById('menu-title').textContent = 'PAUSED';
                     document.getElementById('menu-content').innerHTML = `
                         <p>Game paused</p>
@@ -775,11 +776,11 @@
                     `;
                     document.getElementById('start-btn').textContent = 'RESUME';
                     document.getElementById('start-btn').onclick = () => this.togglePause();
-                    document.getElementById('game-menu').classList.remove('hidden');
+                    menu.classList.remove('hidden');
                 } else if (this.gameState === 'PAUSED') {
                     this.gameState = 'PLAYING';
-                    this.audio.startBackgroundMusic();
                     document.getElementById('game-menu').classList.add('hidden');
+                    this.audio.startBackgroundMusic();
                 }
             }
 
@@ -825,12 +826,13 @@
                 this.player.update(this.input, 16);
 
                 // Handle player shooting
-                if (this.input.keys.Space) {
+                if (this.input.keys[" "] || this.input.keys["Space"]) {
                     const bullet = this.player.shoot();
                     if (bullet) {
                         this.bullets.push(bullet);
                         this.audio.playShootSound();
-                        this.input.keys.Space = false; // Prevent auto-fire
+                        this.input.keys[" "] = false; // Prevent auto-fire
+                        this.input.keys["Space"] = false;
                     }
                 }
 
