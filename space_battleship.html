@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Battleship</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #game-container {
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+            border: 2px solid #333;
+        }
+
+        canvas {
+            display: block;
+            background-color: #000;
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .hud {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        #score-display {
+            color: #00ffcc;
+        }
+
+        #level-display {
+            color: #ffcc00;
+            margin-top: 5px;
+        }
+
+        #game-menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 40px;
+            border-radius: 10px;
+            border: 2px solid #00ffcc;
+            pointer-events: auto;
+            min-width: 300px;
+        }
+
+        #game-menu.hidden {
+            display: none;
+        }
+
+        h1 {
+            color: #00ffcc;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #00ffcc;
+        }
+
+        h2 {
+            color: #ff3333;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #ff3333;
+        }
+
+        p {
+            color: #ccc;
+            margin: 10px 0;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .controls-info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .key {
+            display: inline-block;
+            background: #333;
+            padding: 2px 8px;
+            border-radius: 4px;
+            border: 1px solid #555;
+            font-weight: bold;
+            color: #00ffcc;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        button {
+            background: linear-gradient(45deg, #00ffcc, #009977);
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            font-family: inherit;
+            font-weight: bold;
+            color: #000;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.6);
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        #start-btn {
+            display: block;
+            width: 100%;
+        }
+
+        .audio-warning {
+            color: #ffcc00;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        #health-bar-container {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            height: 20px;
+            background: #333;
+            border: 2px solid #555;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        #health-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #ff3333, #ff6666);
+            transition: width 0.3s ease-out;
+        }
+
+        #health-label {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #ff6666;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui-layer">
+            <div class="hud">
+                <div id="score-display">SCORE: 0</div>
+                <div id="level-display">LEVEL: 1</div>
+            </div>
+            <div id="health-label">SHIELD INTEGRITY</div>
+            <div id="health-bar-container">
+                <div id="health-bar"></div>
+            </div>
+        </div>
+        <div id="game-menu">
+            <h1 id="menu-title">SPACE BATTLESHIP</h1>
+            <div id="menu-content">
+                <p>Welcome, Cadet! Defend Earth from the alien invasion.</p>
+
+                <div class="controls-info">
+                    <p><span class="key">←</span> <span class="key">→</span> or <span class="key">A</span> <span class="key">D</span> : Move Ship</p>
+                    <p><span class="key">SPACE</span> : Shoot</p>
+                    <p><span class="key">P</span> : Pause/Resume</p>
+                </div>
+
+                <p>Destroy all aliens to advance to the next level!</p>
+                <p class="audio-warning">Note: Audio will be generated programmatically</p>
+            </div>
+            <div id="final-score" class="hidden" style="margin: 20px 0; font-size: 24px; color: #ffcc00;"></div>
+            <button id="start-btn">START MISSION</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SPACE BATTLESHIP
+         * A complete HTML5 canvas game with Web Audio API sound generation
+         */
+
+        // ============================================
+        // AUDIO SYSTEM (Web Audio API)
+        // ============================================
+        class AudioController {
+            constructor() {
+                this.ctx = null;
+                this.masterGain = null;
+                this.musicOscillators = [];
+                this.isPlaying = false;
+                this.musicInterval = null;
+                this.backgroundMusic = null;
+                this.soundEnabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                    this.masterGain = this.ctx.createGain();
+                    this.masterGain.gain.value = 0.5;
+                    this.masterGain.connect(this.ctx.destination);
+                }
+            }
+
+            enable() {
+                this.init();
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+                this.soundEnabled = true;
+            }
+
+            disable() {
+                this.soundEnabled = false;
+            }
+
+            // Sound effect generation methods
+            createOscillator(freq, type, duration, vol = 0.3) {
+                if (!this.ctx || !this.soundEnabled) return null;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+
+                return { osc, gain };
+            }
+
+            playShootSound() {
+                if (!this.ctx || !this.soundEnabled) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(880, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(110, this.ctx.currentTime + 0.2);
+
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.2);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            }
+
+            playExplosionSound() {
+                if (!this.ctx || !this.soundEnabled) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(50, this.ctx.currentTime + 0.5);
+
+                gain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+
+                osc.connect(gain);
+                gain.connect(this.masterGain);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.5);
+            }
+
+            playEnemyDestroyedSound() {
+                if (!this.ctx || !this.soundEnabled) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.1);
+
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            }
+
+            playGameOverSound() {
+                if (!this.ctx || !this.soundEnabled) return;
+
+                const now = this.ctx.currentTime;
+
+                // Play descending notes
+                for (let i = 0; i < 5; i++) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440 - (i * 88), now + i * 0.2);
+
+                    gain.gain.setValueAtTime(0.3, now + i * 0.2);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.2 + 0.3);
+
+                    osc.connect(gain);
+                    gain.connect(this.masterGain);
+
+                    osc.start(now + i * 0.2);
+                    osc.stop(now + i * 0.2 + 0.3);
+                }
+            }
+
+            startBackgroundMusic() {
+                if (!this.ctx || this.musicInterval) return;
+
+                this.isPlaying = true;
+                let noteIndex = 0;
+                const melody = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 392.00, 523.25];
+                const bassLine = [65.41, 65.41, 77.78, 65.41, 98.00, 98.00, 77.78, 65.41];
+
+                this.musicInterval = setInterval(() => {
+                    if (!this.isPlaying || !this.soundEnabled) return;
+
+                    const now = this.ctx.currentTime;
+
+                    // Play melody note
+                    const melodyOsc = this.ctx.createOscillator();
+                    const melodyGain = this.ctx.createGain();
+
+                    melodyOsc.type = 'sine';
+                    melodyOsc.frequency.setValueAtTime(melody[noteIndex], now);
+                    melodyGain.gain.setValueAtTime(0.1, now);
+                    melodyGain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+
+                    melodyOsc.connect(melodyGain);
+                    melodyGain.connect(this.masterGain);
+                    melodyOsc.start();
+                    melodyOsc.stop(now + 0.2);
+
+                    // Play bass line
+                    const bassOsc = this.ctx.createOscillator();
+                    const bassGain = this.ctx.createGain();
+
+                    bassOsc.type = 'triangle';
+                    bassOsc.frequency.setValueAtTime(bassLine[noteIndex], now);
+                    bassGain.gain.setValueAtTime(0.15, now);
+                    bassGain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+
+                    bassOsc.connect(bassGain);
+                    bassGain.connect(this.masterGain);
+                    bassOsc.start();
+                    bassOsc.stop(now + 0.4);
+
+                    noteIndex = (noteIndex + 1) % melody.length;
+                }, 250);
+            }
+
+            stopBackgroundMusic() {
+                this.isPlaying = false;
+                if (this.musicInterval) {
+                    clearInterval(this.musicInterval);
+                    this.musicInterval = null;
+                }
+            }
+        }
+
+        // ============================================
+        // GAME ENTITIES
+        // ============================================
+
+        // Star class for background
+        class Star {
+            constructor(canvasWidth, canvasHeight) {
+                this.x = Math.random() * canvasWidth;
+                this.y = Math.random() * canvasHeight;
+                this.size = Math.random() * 2 + 0.5;
+                this.speed = Math.random() * 3 + 0.5;
+                this.brightness = Math.random();
+            }
+
+            update(canvasHeight) {
+                this.y += this.speed;
+                this.brightness += (Math.random() - 0.5) * 0.1;
+
+                if (this.brightness > 1) this.brightness = 1;
+                if (this.brightness < 0.3) this.brightness = 0.3;
+
+                if (this.y > canvasHeight) {
+                    this.y = 0;
+                    this.x = Math.random() * canvas.width;
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.brightness})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // Particle class for explosions
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = Math.random() * 3 + 1;
+                this.speedX = (Math.random() - 0.5) * 6;
+                this.speedY = (Math.random() - 0.5) * 6;
+                this.life = 1.0;
+                this.decay = Math.random() * 0.03 + 0.02;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life -= this.decay;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Bullet class
+        class Bullet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 4;
+                this.height = 15;
+                this.speed = 8;
+                this.active = true;
+                this.color = '#00ffcc';
+            }
+
+            update() {
+                this.y -= this.speed;
+                if (this.y < -this.height) {
+                    this.active = false;
+                }
+            }
+
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fillRect(this.x - this.width / 2, this.y, this.width, this.height);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Enemy class
+        class Enemy {
+            constructor(x, y, type = 'basic') {
+                this.x = x;
+                this.y = y;
+                this.width = 40;
+                this.height = 30;
+                this.type = type;
+                this.active = true;
+                this.moveDown = false;
+
+                // Enemy properties based on type
+                if (type === 'basic') {
+                    this.points = 10;
+                    this.speedX = 1;
+                    this.color = '#ff3333';
+                } else if (type === 'fast') {
+                    this.width = 30;
+                    this.points = 20;
+                    this.speedX = 2;
+                    this.color = '#ff6600';
+                } else if (type === 'tank') {
+                    this.width = 50;
+                    this.points = 30;
+                    this.speedX = 0.5;
+                    this.color = '#cc00ff';
+                }
+            }
+
+            update(direction, moveDown) {
+                if (moveDown) {
+                    this.y += 20;
+                } else {
+                    this.x += this.speedX * direction;
+                }
+            }
+
+            draw(ctx) {
+                if (!this.active) return;
+
+                // Draw enemy ship using canvas primitives
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 8;
+                ctx.shadowColor = this.color;
+
+                // Enemy shape (alien-like)
+                ctx.beginPath();
+                const cx = this.x + this.width / 2;
+                const cy = this.y + this.height / 2;
+
+                if (this.type === 'tank') {
+                    // Tank - larger, boxier
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    // Cannon
+                    ctx.fillRect(cx - 5, this.y - 10, 10, 10);
+                } else {
+                    // Basic and Fast - alien-like shapes
+                    // Top dome
+                    ctx.beginPath();
+                    ctx.arc(cx, this.y + 10, 10, Math.PI, 0);
+                    ctx.fill();
+                    // Middle body
+                    ctx.fillRect(this.x + 5, this.y + 10, this.width - 10, 10);
+                    // Bottom
+                    ctx.fillRect(this.x, this.y + 20, this.width, 10);
+                    // Eyes
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(cx - 8, this.y + 12, 4, 4);
+                    ctx.fillRect(cx + 4, this.y + 12, 4, 4);
+                }
+
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // Player class
+        class Player {
+            constructor(canvasWidth, canvasHeight) {
+                this.width = 50;
+                this.height = 40;
+                this.x = canvasWidth / 2 - this.width / 2;
+                this.y = canvasHeight - 60;
+                this.speed = 6;
+                this.color = '#00ffcc';
+                this.canvasWidth = canvasWidth;
+                this.bullets = [];
+                this.lastShotTime = 0;
+                this.shootDelay = 300; // ms
+                this.maxHealth = 100;
+                this.health = this.maxHealth;
+            }
+
+            update(input, dt) {
+                // Movement
+                if (input.keys.ArrowLeft || input.keys.a || input.keys.A) {
+                    this.x -= this.speed;
+                }
+                if (input.keys.ArrowRight || input.keys.d || input.keys.D) {
+                    this.x += this.speed;
+                }
+
+                // Keep player in bounds
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > this.canvasWidth) this.x = this.canvasWidth - this.width;
+            }
+
+            shoot() {
+                const now = Date.now();
+                if (now - this.lastShotTime >= this.shootDelay) {
+                    this.lastShotTime = now;
+                    return new Bullet(this.x + this.width / 2, this.y);
+                }
+                return null;
+            }
+
+            draw(ctx) {
+                // Draw player spaceship using canvas primitives
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+
+                // Main body
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width / 2, this.y); // Nose
+                ctx.lineTo(this.x + this.width, this.y + this.height); // Right wing
+                ctx.lineTo(this.x + this.width / 2, this.y + this.height - 15); // Engine indent
+                ctx.lineTo(this.x, this.y + this.height); // Left wing
+                ctx.closePath();
+                ctx.fill();
+
+                // Cockpit
+                ctx.fillStyle = '#00ffff';
+                ctx.beginPath();
+                ctx.arc(this.x + this.width / 2, this.y + 15, 8, 0, Math.PI, true);
+                ctx.fill();
+
+                // Engine flame
+                const flameHeight = Math.random() * 10 + 5;
+                ctx.fillStyle = '#ff6600';
+                ctx.beginPath();
+                ctx.moveTo(this.x + this.width / 2 - 8, this.y + this.height - 10);
+                ctx.lineTo(this.x + this.width / 2, this.y + this.height + flameHeight);
+                ctx.lineTo(this.x + this.width / 2 + 8, this.y + this.height - 10);
+                ctx.fill();
+
+                ctx.shadowBlur = 0;
+            }
+
+            takeDamage(amount) {
+                this.health = Math.max(0, this.health - amount);
+                return this.health <= 0;
+            }
+
+            getHealthPercent() {
+                return (this.health / this.maxHealth) * 100;
+            }
+        }
+
+        // ============================================
+        // MAIN GAME CLASS
+        // ============================================
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = this.canvas.width;
+                this.height = this.canvas.height;
+
+                this.audio = new AudioController();
+                this.input = new InputHandler();
+                this.player = new Player(this.width, this.height);
+
+                this.stars = [];
+                this.particles = [];
+                this.bullets = [];
+                this.enemies = [];
+
+                this.score = 0;
+                this.level = 1;
+                this.gameState = 'MENU'; // MENU, PLAYING, PAUSED, GAMEOVER
+                this.direction = 1; // 1 = right, -1 = left
+                this.enemyMoveTimer = 0;
+                this.enemyMoveInterval = 1000;
+
+                this.enemiesPerRow = 8;
+                this.enemyRows = 4;
+                this.enemySpacing = 60;
+                this.enemyOffsetX = 50;
+                this.enemyOffsetY = 60;
+
+                this.enemyDropDistance = 20;
+
+                this.init();
+            }
+
+            init() {
+                // Create stars
+                for (let i = 0; i < 100; i++) {
+                    this.stars.push(new Star(this.width, this.height));
+                }
+
+                // Event listeners
+                document.getElementById('start-btn').addEventListener('click', () => {
+                    this.startGame();
+                });
+
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'p' || e.key === 'P') {
+                        this.togglePause();
+                    }
+                });
+
+                this.updateUI();
+                this.loop();
+            }
+
+            resetGame() {
+                this.player = new Player(this.width, this.height);
+                this.bullets = [];
+                this.particles = [];
+                this.score = 0;
+                this.level = 1;
+                this.direction = 1;
+                this.enemyMoveInterval = 1000;
+                this.createEnemies();
+            }
+
+            createEnemies() {
+                this.enemies = [];
+                const startX = (this.width - (this.enemiesPerRow * this.enemySpacing)) / 2;
+
+                for (let row = 0; row < this.enemyRows; row++) {
+                    for (let col = 0; col < this.enemiesPerRow; col++) {
+                        let type = 'basic';
+                        if (row === 0) type = 'fast';
+                        if (row === 1) type = 'basic';
+                        if (row === 2) type = 'basic';
+                        if (row === 3) type = 'tank';
+
+                        const x = startX + col * this.enemySpacing;
+                        const y = this.enemyOffsetY + row * 50;
+                        this.enemies.push(new Enemy(x, y, type));
+                    }
+                }
+            }
+
+            startGame() {
+                this.resetGame();
+                this.gameState = 'PLAYING';
+                document.getElementById('game-menu').classList.add('hidden');
+                this.audio.enable();
+                this.audio.startBackgroundMusic();
+                this.updateUI();
+            }
+
+            togglePause() {
+                if (this.gameState === 'PLAYING') {
+                    this.gameState = 'PAUSED';
+                    this.audio.stopBackgroundMusic();
+                    document.getElementById('menu-title').textContent = 'PAUSED';
+                    document.getElementById('menu-content').innerHTML = `
+                        <p>Game paused</p>
+                        <p>Press P to resume</p>
+                        <p>Press ESC to quit</p>
+                    `;
+                    document.getElementById('start-btn').textContent = 'RESUME';
+                    document.getElementById('start-btn').onclick = () => this.togglePause();
+                    document.getElementById('game-menu').classList.remove('hidden');
+                } else if (this.gameState === 'PAUSED') {
+                    this.gameState = 'PLAYING';
+                    this.audio.startBackgroundMusic();
+                    document.getElementById('game-menu').classList.add('hidden');
+                }
+            }
+
+            gameOver() {
+                this.gameState = 'GAMEOVER';
+                this.audio.stopBackgroundMusic();
+                this.audio.playGameOverSound();
+
+                const menu = document.getElementById('game-menu');
+                document.getElementById('menu-title').textContent = 'GAME OVER';
+                document.getElementById('final-score').textContent = `Final Score: ${this.score}`;
+                document.getElementById('final-score').classList.remove('hidden');
+                document.getElementById('menu-content').innerHTML = `
+                    <p>Earth has been conquered...</p>
+                    <p>Your score: ${this.score}</p>
+                `;
+                document.getElementById('start-btn').textContent = 'RESTART MISSION';
+                document.getElementById('start-btn').onclick = () => this.startGame();
+                menu.classList.remove('hidden');
+            }
+
+            winLevel() {
+                this.level++;
+                this.enemyMoveInterval = Math.max(200, this.enemyMoveInterval - 100);
+                this.createEnemies();
+                this.player.health = this.player.maxHealth; // Heal on level up
+                this.updateUI();
+            }
+
+            spawnExplosion(x, y, color = '#ff6600') {
+                for (let i = 0; i < 15; i++) {
+                    this.particles.push(new Particle(x, y, color));
+                }
+            }
+
+            update() {
+                if (this.gameState !== 'PLAYING') return;
+
+                // Update stars
+                this.stars.forEach(star => star.update(this.height));
+
+                // Update player
+                this.player.update(this.input, 16);
+
+                // Handle player shooting
+                if (this.input.keys.Space) {
+                    const bullet = this.player.shoot();
+                    if (bullet) {
+                        this.bullets.push(bullet);
+                        this.audio.playShootSound();
+                        this.input.keys.Space = false; // Prevent auto-fire
+                    }
+                }
+
+                // Update bullets
+                this.bullets.forEach(bullet => bullet.update());
+                this.bullets = this.bullets.filter(b => b.active);
+
+                // Update enemies
+                this.enemyMoveTimer += 16;
+                const moveDown = this.enemyMoveTimer > this.enemyMoveInterval;
+
+                if (moveDown) {
+                    this.direction *= -1;
+                    this.enemyMoveTimer = 0;
+                }
+
+                let enemiesActive = false;
+                let rightMost = 0;
+                let leftMost = this.width;
+
+                this.enemies.forEach(enemy => {
+                    if (enemy.active) {
+                        enemiesActive = true;
+                        enemy.update(this.direction, false);
+
+                        if (enemy.x > rightMost) rightMost = enemy.x;
+                        if (enemy.x < leftMost) leftMost = enemy.x;
+                    }
+                });
+
+                // Check if enemies reached screen edge
+                if (rightMost + this.enemySpacing > this.width && this.direction > 0) {
+                    this.direction *= -1;
+                    this.enemies.forEach(enemy => enemy.update(0, true));
+                } else if (leftMost < 0 && this.direction < 0) {
+                    this.direction *= -1;
+                    this.enemies.forEach(enemy => enemy.update(0, true));
+                }
+
+                // Check if enemies reached bottom
+                this.enemies.forEach(enemy => {
+                    if (enemy.active && enemy.y + enemy.height >= this.player.y) {
+                        this.gameOver();
+                    }
+                });
+
+                if (!enemiesActive) {
+                    this.winLevel();
+                }
+
+                // Collision detection
+                this.checkCollisions();
+
+                // Update particles
+                this.particles.forEach(p => p.update());
+                this.particles = this.particles.filter(p => p.life > 0);
+
+                this.updateUI();
+            }
+
+            checkCollisions() {
+                // Bullet vs Enemy
+                this.bullets.forEach(bullet => {
+                    if (!bullet.active) return;
+
+                    this.enemies.forEach(enemy => {
+                        if (enemy.active && this.rectIntersect(bullet.x - bullet.width/2, bullet.y, bullet.width, bullet.height, enemy.x, enemy.y, enemy.width, enemy.height)) {
+                            bullet.active = false;
+                            enemy.active = false;
+                            this.score += enemy.points;
+                            this.spawnExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.color);
+                            this.audio.playExplosionSound();
+                        }
+                    });
+                });
+
+                // Player vs Enemy (collision)
+                this.enemies.forEach(enemy => {
+                    if (enemy.active && this.rectIntersect(
+                        this.player.x + 5, this.player.y + 5, this.player.width - 10, this.player.height - 10,
+                        enemy.x, enemy.y, enemy.width, enemy.height
+                    )) {
+                        enemy.active = false;
+                        this.spawnExplosion(enemy.x + enemy.width/2, enemy.y + enemy.height/2, enemy.color);
+                        this.spawnExplosion(this.player.x + this.player.width/2, this.player.y + this.player.height/2, '#00ffcc');
+                        this.audio.playExplosionSound();
+
+                        const playerDied = this.player.takeDamage(25);
+                        if (playerDied) {
+                            this.gameOver();
+                        }
+                    }
+                });
+            }
+
+            rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) {
+                return x2 < x1 + w1 && x2 + w2 > x1 && y2 < y1 + h1 && y2 + h2 > y1;
+            }
+
+            updateUI() {
+                document.getElementById('score-display').textContent = `SCORE: ${this.score}`;
+                document.getElementById('level-display').textContent = `LEVEL: ${this.level}`;
+                document.getElementById('health-bar').style.width = `${this.player.getHealthPercent()}%`;
+            }
+
+            draw() {
+                // Clear canvas
+                this.ctx.fillStyle = '#000';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+
+                // Draw stars
+                this.stars.forEach(star => star.draw(this.ctx));
+
+                // Draw particles
+                this.particles.forEach(p => p.draw(this.ctx));
+
+                // Draw player
+                if (this.gameState === 'PLAYING' || this.gameState === 'PAUSED') {
+                    this.player.draw(this.ctx);
+                }
+
+                // Draw enemies
+                this.enemies.forEach(enemy => enemy.draw(this.ctx));
+
+                // Draw bullets
+                this.bullets.forEach(bullet => bullet.draw(this.ctx));
+
+                // Draw pause overlay if paused
+                if (this.gameState === 'PAUSED') {
+                    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    this.ctx.fillRect(0, 0, this.width, this.height);
+
+                    this.ctx.fillStyle = '#fff';
+                    this.ctx.font = '40px "Courier New"';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.fillText('PAUSED', this.width / 2, this.height / 2);
+                }
+            }
+
+            loop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        // ============================================
+        // INPUT HANDLER
+        // ============================================
+        class InputHandler {
+            constructor() {
+                this.keys = {};
+
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    // Prevent scrolling with space/arrows
+                    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                        e.preventDefault();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+            }
+        }
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        window.addEventListener('load', () => {
+            const game = new Game();
+        });
+
+    </script>
+</body>
+</html>
